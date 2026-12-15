@@ -130,8 +130,8 @@ func CheckSupportedNssaiAvailabilityData(
 	snssai models.Snssai, tai models.Tai, s []models.SupportedNssaiAvailabilityData,
 ) bool {
 	for _, supportedNssaiAvailabilityData := range s {
-		if reflect.DeepEqual(supportedNssaiAvailabilityData.Tai, tai) &&
-			CheckSnssaiInNssai(snssai, supportedNssaiAvailabilityData.SupportedSnssaiList) {
+		if reflect.DeepEqual(supportedNssaiAvailabilityData.GetTai(), tai) &&
+			CheckSnssaiInNssai(snssai, supportedNssaiAvailabilityData.GetSupportedSnssaiList()) {
 			return true
 		}
 	}
@@ -160,8 +160,8 @@ func CheckSupportedSnssaiInAmfTa(snssai models.Snssai, nfId string, tai models.T
 // Check whether all S-NSSAIs in Allowed NSSAI is supported by the AMF at UE's current TA
 func CheckAllowedNssaiInAmfTa(allowedNssaiList []models.AllowedNssai, nfId string, tai models.Tai) bool {
 	for _, allowedNssai := range allowedNssaiList {
-		for _, allowedSnssai := range allowedNssai.AllowedSnssaiList {
-			if CheckSupportedSnssaiInAmfTa(allowedSnssai.AllowedSnssai, nfId, tai) {
+		for _, allowedSnssai := range allowedNssai.GetAllowedSnssaiList() {
+			if CheckSupportedSnssaiInAmfTa(allowedSnssai.GetAllowedSnssai(), nfId, tai) {
 				continue
 			} else {
 				return false
@@ -261,16 +261,16 @@ func getRestrictedSnssaiListFromConfigLocked(tai models.Tai) []models.Restricted
 // Get authorized NSSAI availability data of the given NF ID and TAI from configuration
 func AuthorizeOfAmfTaFromConfig(nfId string, tai models.Tai) (models.AuthorizedNssaiAvailabilityData, error) {
 	var authorizedNssaiAvailabilityData models.AuthorizedNssaiAvailabilityData
-	authorizedNssaiAvailabilityData.Tai = tai
+	authorizedNssaiAvailabilityData.SetTai(tai)
 
 	factory.ConfigLock.RLock()
 	defer factory.ConfigLock.RUnlock()
 	for _, amfConfig := range factory.NssfConfig.Configuration.AmfList {
 		if amfConfig.NfId == nfId {
 			for _, supportedNssaiAvailabilityData := range amfConfig.SupportedNssaiAvailabilityData {
-				if reflect.DeepEqual(supportedNssaiAvailabilityData.Tai, tai) {
-					authorizedNssaiAvailabilityData.SupportedSnssaiList = supportedNssaiAvailabilityData.SupportedSnssaiList
-					authorizedNssaiAvailabilityData.RestrictedSnssaiList = getRestrictedSnssaiListFromConfigLocked(tai)
+				if reflect.DeepEqual(supportedNssaiAvailabilityData.GetTai(), tai) {
+					authorizedNssaiAvailabilityData.SetSupportedSnssaiList(supportedNssaiAvailabilityData.GetSupportedSnssaiList())
+					authorizedNssaiAvailabilityData.SetRestrictedSnssaiList(getRestrictedSnssaiListFromConfigLocked(tai))
 
 					// TODO: Sort the returned slice
 					return authorizedNssaiAvailabilityData, nil
@@ -298,9 +298,9 @@ func AuthorizeOfAmfFromConfig(nfId string) ([]models.AuthorizedNssaiAvailability
 		if amfConfig.NfId == nfId {
 			for _, supportedNssaiAvailabilityData := range amfConfig.SupportedNssaiAvailabilityData {
 				var authorizedNssaiAvailabilityData models.AuthorizedNssaiAvailabilityData
-				authorizedNssaiAvailabilityData.Tai = supportedNssaiAvailabilityData.Tai
-				authorizedNssaiAvailabilityData.SupportedSnssaiList = supportedNssaiAvailabilityData.SupportedSnssaiList
-				authorizedNssaiAvailabilityData.RestrictedSnssaiList = getRestrictedSnssaiListFromConfigLocked(authorizedNssaiAvailabilityData.Tai)
+				authorizedNssaiAvailabilityData.SetTai(supportedNssaiAvailabilityData.GetTai())
+				authorizedNssaiAvailabilityData.SetSupportedSnssaiList(supportedNssaiAvailabilityData.GetSupportedSnssaiList())
+				authorizedNssaiAvailabilityData.SetRestrictedSnssaiList(getRestrictedSnssaiListFromConfigLocked(authorizedNssaiAvailabilityData.GetTai()))
 
 				authorizedNssaiAvailabilityDataList = append(authorizedNssaiAvailabilityDataList, authorizedNssaiAvailabilityData)
 			}
@@ -360,13 +360,15 @@ func AddAllowedSnssai(allowedSnssai models.AllowedSnssai, accessType models.Acce
 ) {
 	hitAllowedNssai := false
 	allowedNssaiNum := 8
-	for i := range authorizedNetworkSliceInfo.GetAllowedNssaiList() {
-		if authorizedNetworkSliceInfo.GetAllowedNssaiList()[i].AccessType == accessType {
+	allowedNssaiList := authorizedNetworkSliceInfo.GetAllowedNssaiList()
+	for i := range allowedNssaiList {
+		allowedNssai := &allowedNssaiList[i]
+		if allowedNssai.GetAccessType() == accessType {
 			hitAllowedNssai = true
-			if len(authorizedNetworkSliceInfo.GetAllowedNssaiList()[i].AllowedSnssaiList) == allowedNssaiNum {
+			if len(allowedNssai.GetAllowedSnssaiList()) == allowedNssaiNum {
 				logger.Util.Infoln("unable to add a new Allowed S-NSSAI since already eight S-NSSAIs in Allowed NSSAI")
 			} else {
-				authorizedNetworkSliceInfo.GetAllowedNssaiList()[i].AllowedSnssaiList = append(authorizedNetworkSliceInfo.GetAllowedNssaiList()[i].AllowedSnssaiList, allowedSnssai)
+				allowedNssai.SetAllowedSnssaiList(append(allowedNssai.GetAllowedSnssaiList(), allowedSnssai))
 			}
 			break
 		}
@@ -374,8 +376,8 @@ func AddAllowedSnssai(allowedSnssai models.AllowedSnssai, accessType models.Acce
 
 	if !hitAllowedNssai {
 		var allowedNssaiElement models.AllowedNssai
-		allowedNssaiElement.AllowedSnssaiList = append(allowedNssaiElement.AllowedSnssaiList, allowedSnssai)
-		allowedNssaiElement.AccessType = accessType
+		allowedNssaiElement.SetAllowedSnssaiList(append(allowedNssaiElement.GetAllowedSnssaiList(), allowedSnssai))
+		allowedNssaiElement.SetAccessType(accessType)
 
 		authorizedNetworkSliceInfo.SetAllowedNssaiList(append(authorizedNetworkSliceInfo.GetAllowedNssaiList(), allowedNssaiElement))
 	}
@@ -399,7 +401,7 @@ func AddAmfInformation(tai models.Tai, authorizedNetworkSliceInfo *models.Author
 		hitAllowedNssai := true
 		for _, allowedNssai := range authorizedNetworkSliceInfo.GetAllowedNssaiList() {
 			for _, allowedSnssai := range allowedNssai.GetAllowedSnssaiList() {
-				if CheckSupportedNssaiAvailabilityData(allowedSnssai.AllowedSnssai,
+				if CheckSupportedNssaiAvailabilityData(allowedSnssai.GetAllowedSnssai(),
 					tai, amfSetConfig.SupportedNssaiAvailabilityData) {
 					continue
 				} else {
@@ -435,8 +437,8 @@ func AddAmfInformation(tai models.Tai, authorizedNetworkSliceInfo *models.Author
 	for _, amfConfig := range factory.NssfConfig.Configuration.AmfList {
 		hitAllowedNssai := true
 		for _, allowedNssai := range authorizedNetworkSliceInfo.GetAllowedNssaiList() {
-			for _, allowedSnssai := range allowedNssai.AllowedSnssaiList {
-				if CheckSupportedNssaiAvailabilityData(allowedSnssai.AllowedSnssai,
+			for _, allowedSnssai := range allowedNssai.GetAllowedSnssaiList() {
+				if CheckSupportedNssaiAvailabilityData(allowedSnssai.GetAllowedSnssai(),
 					tai, amfConfig.SupportedNssaiAvailabilityData) {
 					continue
 				} else {

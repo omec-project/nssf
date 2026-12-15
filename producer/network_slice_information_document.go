@@ -158,7 +158,7 @@ func parseExplodedSubscribedSnssaiList(query url.Values, prefix string) ([]model
 		var found bool
 
 		if i < len(subscribedSnssai) {
-			item.SubscribedSnssai = subscribedSnssai[i]
+			item.SetSubscribedSnssai(subscribedSnssai[i])
 			found = true
 		}
 		if i < len(defaultValues) && defaultValues[i] != "" {
@@ -166,14 +166,14 @@ func parseExplodedSubscribedSnssaiList(query url.Values, prefix string) ([]model
 			if err != nil {
 				return nil, err
 			}
-			item.DefaultIndication = &defaultValue
+			item.SetDefaultIndication(defaultValue)
 			found = true
 		}
 		if len(subscribedSnssai) == 1 && len(nssrgValues) > 1 {
-			item.SubscribedNsSrgList = append([]string(nil), nssrgValues...)
+			item.SetSubscribedNsSrgList(append([]string(nil), nssrgValues...))
 			found = true
 		} else if i < len(nssrgValues) && nssrgValues[i] != "" {
-			item.SubscribedNsSrgList = []string{nssrgValues[i]}
+			item.SetSubscribedNsSrgList([]string{nssrgValues[i]})
 			found = true
 		}
 		if found {
