@@ -57,7 +57,7 @@ func TestStartNfRegistrationService_NonEmptyConfigRegistersThenEmptyConfigDeregi
 	plmns := []models.PlmnId{*models.NewPlmnId("123", "45")}
 	ch <- plmns
 	waitFor(t, func() bool { return registeredWith.Load() != nil }, "SendRegisterNFInstance was not called")
-	if got := registeredWith.Load().([]models.PlmnId); len(got) != 1 || got[0].Mcc != "123" {
+	if got := registeredWith.Load().([]models.PlmnId); len(got) != 1 || got[0].GetMcc() != "123" {
 		t.Errorf("registered with %+v", got)
 	}
 

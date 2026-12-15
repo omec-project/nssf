@@ -66,8 +66,8 @@ func useDefaultSubscribedSnssai(
 			nsiInformationList := util.GetNsiInformationListFromConfig(mappingOfSubscribedSnssai)
 			if nsiInformationList != nil {
 				// TODO: `NsiInformationList` should be slice in `AllowedSnssai` instead of pointer of slice
-				allowedSnssaiElement.NsiInformationList = append(allowedSnssaiElement.NsiInformationList,
-					nsiInformationList...)
+				allowedSnssaiElement.SetNsiInformationList(append(allowedSnssaiElement.GetNsiInformationList(),
+					nsiInformationList...))
 			}
 			if param.HomePlmnId != nil && !util.CheckStandardSnssai(subscribedSnssai.GetSubscribedSnssai()) {
 				allowedSnssaiElement.SetMappedHomeSnssai(subscribedSnssai.GetSubscribedSnssai())
@@ -219,9 +219,8 @@ func nsselectionForRegistration(param NsselectionQueryParameter,
 				} else {
 					// Add mappings to Allowed NSSAI list
 					var allowedSnssaiElement models.AllowedSnssai
-					allowedSnssaiElement.AllowedSnssai = targetMapping.GetServingSnssai()
-					mappedHomeSnssai := subscribedSnssai.GetSubscribedSnssai()
-					allowedSnssaiElement.MappedHomeSnssai = &mappedHomeSnssai
+					allowedSnssaiElement.SetAllowedSnssai(targetMapping.GetServingSnssai())
+					allowedSnssaiElement.SetMappedHomeSnssai(subscribedSnssai.GetSubscribedSnssai())
 
 					// Default Access Type is set to 3GPP Access if no TAI is provided
 					// TODO: Depend on operator implementation, it may also return S-NSSAIs in all valid Access Type if
@@ -251,9 +250,8 @@ func nsselectionForRegistration(param NsselectionQueryParameter,
 				} else {
 					// Add mappings to Allowed NSSAI list
 					var allowedSnssaiElement models.AllowedSnssai
-					allowedSnssaiElement.AllowedSnssai = targetMapping.GetServingSnssai()
-					snssaiCopy := snssai
-					allowedSnssaiElement.MappedHomeSnssai = &snssaiCopy
+					allowedSnssaiElement.SetAllowedSnssai(targetMapping.GetServingSnssai())
+					allowedSnssaiElement.SetMappedHomeSnssai(snssai)
 
 					// Default Access Type is set to 3GPP Access if no TAI is provided
 					// TODO: Depend on operator implementation, it may also return S-NSSAIs in all valid Access Type if
@@ -342,16 +340,15 @@ func nsselectionForRegistration(param NsselectionQueryParameter,
 					hitSubscription = true
 
 					var allowedSnssaiElement models.AllowedSnssai
-					allowedSnssaiElement.AllowedSnssai = requestedSnssai
+					allowedSnssaiElement.SetAllowedSnssai(requestedSnssai)
 					nsiInformationList := util.GetNsiInformationListFromConfig(requestedSnssai)
 					if nsiInformationList != nil {
 						// TODO: `NsiInformationList` should be slice in `AllowedSnssai` instead of pointer of slice
-						allowedSnssaiElement.NsiInformationList = append(allowedSnssaiElement.NsiInformationList,
-							nsiInformationList...)
+						allowedSnssaiElement.SetNsiInformationList(append(allowedSnssaiElement.GetNsiInformationList(),
+							nsiInformationList...))
 					}
 					if param.HomePlmnId != nil && !util.CheckStandardSnssai(requestedSnssai) {
-						mappedHomeSnssai := subscribedSnssai.GetSubscribedSnssai()
-						allowedSnssaiElement.MappedHomeSnssai = &mappedHomeSnssai
+						allowedSnssaiElement.SetMappedHomeSnssai(subscribedSnssai.GetSubscribedSnssai())
 					}
 
 					// Default Access Type is set to 3GPP Access if no TAI is provided
@@ -391,7 +388,7 @@ func nsselectionForRegistration(param NsselectionQueryParameter,
 	}
 
 	if param.Tai != nil &&
-		!util.CheckAllowedNssaiInAmfTa(authorizedNetworkSliceInfo.AllowedNssaiList, param.NfId, *param.Tai) {
+		!util.CheckAllowedNssaiInAmfTa(authorizedNetworkSliceInfo.GetAllowedNssaiList(), param.NfId, *param.Tai) {
 		util.AddAmfInformation(*param.Tai, authorizedNetworkSliceInfo)
 	}
 

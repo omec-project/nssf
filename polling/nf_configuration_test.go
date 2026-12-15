@@ -60,7 +60,7 @@ func TestPolling_DeliversPlmnListAndUpdatesSupportedNssai(t *testing.T) {
 
 	select {
 	case got := <-ch:
-		if len(got) != 1 || got[0].Mcc != "208" || got[0].Mnc != "93" {
+		if len(got) != 1 || got[0].GetMcc() != "208" || got[0].GetMnc() != "93" {
 			t.Errorf("got %+v", got)
 		}
 	case <-time.After(2 * time.Second):

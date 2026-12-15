@@ -55,15 +55,15 @@ func NSSAIAvailabilityPatchProcedure(nssaiAvailabilityUpdateInfo []models.PatchI
 
 	// Provide JSON string with null or empty value in `Value` of `PatchItem`
 	for i, patchItem := range nssaiAvailabilityUpdateInfo {
-		if reflect.ValueOf(patchItem.Value).Kind() == reflect.Map {
-			valueMap, ok := patchItem.Value.(map[string]any)
+		if reflect.ValueOf(patchItem.GetValue()).Kind() == reflect.Map {
+			valueMap, ok := patchItem.GetValue().(map[string]any)
 			if !ok {
 				continue
 			}
 			_, exist := valueMap["sst"]
 			_, notExist := valueMap["sd"]
 			if exist && !notExist {
-				nssaiAvailabilityUpdateInfo[i].Value.(map[string]any)["sd"] = ""
+				nssaiAvailabilityUpdateInfo[i].GetValue().(map[string]any)["sd"] = ""
 			}
 		}
 	}
@@ -117,9 +117,9 @@ func NSSAIAvailabilityPatchProcedure(nssaiAvailabilityUpdateInfo []models.PatchI
 		}
 		const dummyString string = "DUMMY"
 		for i := range temp {
-			for j := range temp[i].SupportedSnssaiList {
-				if temp[i].SupportedSnssaiList[j].GetSd() == "" {
-					temp[i].SupportedSnssaiList[j].SetSd(dummyString)
+			for j := range temp[i].GetSupportedSnssaiList() {
+				if temp[i].GetSupportedSnssaiList()[j].GetSd() == "" {
+					temp[i].GetSupportedSnssaiList()[j].SetSd(dummyString)
 				}
 			}
 		}
@@ -149,7 +149,8 @@ func NSSAIAvailabilityPatchProcedure(nssaiAvailabilityUpdateInfo []models.PatchI
 	}
 
 	// Return all authorized NSSAI availability information
-	response.AuthorizedNssaiAvailabilityData, err = util.AuthorizeOfAmfFromConfig(nfId)
+	authorizedNssaiAvailabilityDataList, err := util.AuthorizeOfAmfFromConfig(nfId)
+	response.SetAuthorizedNssaiAvailabilityData(authorizedNssaiAvailabilityDataList)
 	if err != nil {
 		logger.Nssaiavailability.Errorf("util AuthorizeOfAmfFromConfig error in NSSAIAvailabilityPatchProcedure: %+v", err)
 	}
@@ -165,8 +166,9 @@ func NSSAIAvailabilityPutProcedure(nssaiAvailabilityInfo models.NssaiAvailabilit
 ) {
 	response := models.NewAuthorizedNssaiAvailabilityInfoWithDefaults()
 
-	for _, s := range nssaiAvailabilityInfo.SupportedNssaiAvailabilityData {
-		if !util.CheckSupportedNssaiInPlmn(s.SupportedSnssaiList, s.Tai.PlmnId) {
+	for _, s := range nssaiAvailabilityInfo.GetSupportedNssaiAvailabilityData() {
+		tai := s.GetTai()
+		if !util.CheckSupportedNssaiInPlmn(s.GetSupportedSnssaiList(), tai.GetPlmnId()) {
 			problemDetails := utils.ProblemDetails(
 				util.UNSUPPORTED_RESOURCE,
 				http.StatusForbidden,
@@ -186,7 +188,7 @@ func NSSAIAvailabilityPutProcedure(nssaiAvailabilityInfo models.NssaiAvailabilit
 	factory.ConfigLock.Lock()
 	for i, amfConfig := range factory.NssfConfig.Configuration.AmfList {
 		if amfConfig.NfId == nfId {
-			factory.NssfConfig.Configuration.AmfList[i].SupportedNssaiAvailabilityData = nssaiAvailabilityInfo.SupportedNssaiAvailabilityData
+			factory.NssfConfig.Configuration.AmfList[i].SupportedNssaiAvailabilityData = nssaiAvailabilityInfo.GetSupportedNssaiAvailabilityData()
 
 			hitAmf = true
 			break
@@ -198,7 +200,7 @@ func NSSAIAvailabilityPutProcedure(nssaiAvailabilityInfo models.NssaiAvailabilit
 	if !hitAmf {
 		var amfConfig factory.AmfConfig
 		amfConfig.NfId = nfId
-		amfConfig.SupportedNssaiAvailabilityData = nssaiAvailabilityInfo.SupportedNssaiAvailabilityData
+		amfConfig.SupportedNssaiAvailabilityData = nssaiAvailabilityInfo.GetSupportedNssaiAvailabilityData()
 		factory.ConfigLock.Lock()
 		factory.NssfConfig.Configuration.AmfList = append(factory.NssfConfig.Configuration.AmfList, amfConfig)
 		factory.ConfigLock.Unlock()
@@ -208,10 +210,10 @@ func NSSAIAvailabilityPutProcedure(nssaiAvailabilityInfo models.NssaiAvailabilit
 	// a.AuthorizedNssaiAvailabilityData, _ = authorizeOfAmfFromConfig(nfId)
 
 	// Return authorized NSSAI availability information of updated TAI only
-	for _, s := range nssaiAvailabilityInfo.SupportedNssaiAvailabilityData {
-		authorizedNssaiAvailabilityData, err := util.AuthorizeOfAmfTaFromConfig(nfId, s.Tai)
+	for _, s := range nssaiAvailabilityInfo.GetSupportedNssaiAvailabilityData() {
+		authorizedNssaiAvailabilityData, err := util.AuthorizeOfAmfTaFromConfig(nfId, s.GetTai())
 		if err == nil {
-			response.AuthorizedNssaiAvailabilityData = append(response.AuthorizedNssaiAvailabilityData, authorizedNssaiAvailabilityData)
+			response.SetAuthorizedNssaiAvailabilityData(append(response.GetAuthorizedNssaiAvailabilityData(), authorizedNssaiAvailabilityData))
 		} else {
 			logger.Nssaiavailability.Warnln(err.Error())
 		}
